@@ -706,7 +706,7 @@ export function ViewApplicationContent({ applicationId }) {
               <details className="mt-4 group">
                 <summary className="flex items-center gap-2 cursor-pointer text-[13px] font-medium text-foreground hover:text-[var(--teal)] select-none">
                   <ChevronDown className="h-4 w-4 transition-transform duration-200 group-open:rotate-180" />
-                  <span>Additional Employer Details (Decisioning)</span>
+                  <span>Additional Employment Details</span>
                 </summary>
                 <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
                   <Field icon={Hash} label="Employee ID" mono>{e.current?.employeeId ?? '—'}</Field>

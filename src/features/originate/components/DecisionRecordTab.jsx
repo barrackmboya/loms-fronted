@@ -9,6 +9,7 @@ import { SlidePanel } from './SlidePanel'
 import { Tooltip } from './Tooltip'
 import { DecisionDetailContent } from './DecisionDetailContent'
 import { decisionStore } from '../lib/decisionStore'
+import { api } from '../../../lib/api'
 import { ROW_STAGGER, BUTTON_HOVER_LIFT } from '../lib/classes'
 
 const DECISION_BADGE_STYLE = {
@@ -38,15 +39,40 @@ export function DecisionRecordTab() {
   const [records, setRecords] = useState(() => decisionStore.list())
   const [viewRecord, setViewRecord] = useState(null)
 
+  // Fetch persisted decisions from backend on mount
+  useEffect(() => {
+    api.decisionList().then((remote) => {
+      const data = Array.isArray(remote) ? remote : (remote?.data ?? remote?.results ?? [])
+      const mapped = data.map((r) => ({
+        id: r.id,
+        applicationId: r.application,
+        applicantName: r.applicant_name ?? '-',
+        channel: r.channel ?? '-',
+        decision: r.decision,
+        grade: r.grade,
+        pd_12m: r.pd_12m,
+        runDate: r.as_of_ts,
+        fullResponse: r,
+      }))
+      setRecords(mapped)
+    }).catch(() => {})
+  }, [])
+
+  // Subscribe to store for optimistic updates from handleRunDecision
   useEffect(() => {
     const unsubscribe = decisionStore.subscribe(() => {
-      setRecords(decisionStore.list())
+      setRecords(prev => {
+        const store = decisionStore.list()
+        const storeIds = new Set(store.map(r => r.id))
+        return [...prev.filter(r => !storeIds.has(r.id)), ...store]
+      })
     })
     return unsubscribe
   }, [])
 
   const handleClear = useCallback(() => {
     decisionStore.clear()
+    setRecords([])
   }, [])
 
   const isEmpty = records.length === 0

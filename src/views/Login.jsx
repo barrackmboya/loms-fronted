@@ -364,7 +364,10 @@ const styles = {
   },
   inputWithIcon: {
     width: '100%',
-    padding: '10px 12px 10px 38px',
+    paddingTop: '10px',
+    paddingRight: '12px',
+    paddingBottom: '10px',
+    paddingLeft: '38px',
     backgroundColor: '#f9fafb',
     border: '1px solid #d1d5db',
     borderRadius: '8px',

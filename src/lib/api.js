@@ -173,6 +173,9 @@ export const api = {
   // plus the evidence blocks (income_analysis + document_analysis) the detail
   // panel renders. Scoped to origination so an origination operator can read it.
   decisionDetail: (id) => get(`${ORIGINATION}${id}/decision/`),
+  // GET /api/decisions — all DecisionRecords across applications; optional
+  // ?application_id=<id> filter scopes to one application.
+  decisionList: () => get('/api/decisions'),
   // GET /api/applications/<id>/income-analysis — latest persisted M-Pesa
   // ExtractionRun. The decision response embeds the same block as
   // `income_analysis`, so the panel can render FCF values without re-upload.
