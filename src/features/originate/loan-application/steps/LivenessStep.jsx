@@ -30,7 +30,7 @@ const PUBLIC_BASE =
     ? `http://${__PUBLIC_HOST__}:5173`
     : window.location.origin)
 
-export default function LivenessStep({ formData, updateField }) {
+export default function LivenessStep({ formData, updateField, readOnly = false }) {
   const photos = formData?.personal?.photos || { front: null, left: null, right: null }
   const complete = !!(photos.front && photos.left && photos.right)
 
@@ -143,9 +143,11 @@ export default function LivenessStep({ formData, updateField }) {
       {expired && (
         <div className="flex items-center gap-3">
           <p className="text-sm text-muted-foreground">Session expired.</p>
-          <button onClick={handleReset} className="text-xs text-teal-600 underline">
-            Start new session
-          </button>
+          {!readOnly && (
+            <button onClick={handleReset} className="text-xs text-teal-600 underline">
+              Start new session
+            </button>
+          )}
         </div>
       )}
 
@@ -199,9 +201,11 @@ export default function LivenessStep({ formData, updateField }) {
             ))}
           </div>
           <span className="text-sm text-teal-600 font-medium">✓ Photos received</span>
-          <button onClick={handleReset} className="text-xs text-muted-foreground underline hover:text-foreground">
-            Retake
-          </button>
+          {!readOnly && (
+            <button onClick={handleReset} className="text-xs text-muted-foreground underline hover:text-foreground">
+              Retake
+            </button>
+          )}
         </div>
       )}
     </div>

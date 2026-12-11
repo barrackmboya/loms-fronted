@@ -49,6 +49,29 @@ const postMultipart = (u, formData, { idempotencyKey } = {}) => {
   return fetch(u, { method: 'POST', headers, body: formData }).then(json)
 }
 
+const put = (u, body) => {
+  const token = getToken()
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { 'Authorization': `Bearer ${token}` } : {})
+  }
+  return fetch(u, {
+    method: 'PUT',
+    headers,
+    body: body ? JSON.stringify(body) : undefined,
+  }).then(json)
+}
+
+const del = (u) => {
+  const token = getToken()
+  const headers = token ? { 'Authorization': `Bearer ${token}` } : {}
+  return fetch(u, { method: 'DELETE', headers }).then(async (r) => {
+    if (!r.ok) throw new Error(await messageFrom(r))
+    if (r.status === 204) return null
+    return r.json().catch(() => null)
+  })
+}
+
 const isFile = (value) => typeof File !== 'undefined' && value instanceof File
 
 // Plain JSON → FormData. File objects ride as uploads; nested objects become
@@ -79,15 +102,32 @@ const createApplication = (payload) => {
   return postMultipart(ORIGINATION, form, { idempotencyKey: payload?.idempotency_key })
 }
 
+// --- Wizard save/resume drafts ---------------------------------------------
+// Server-side mirror of the localStorage draft, keyed by the client's storage
+// key. The endpoint is an authenticated upsert; GET returns { data: draft|null }.
+const DRAFTS = '/api/origination/application-drafts/'
+
+const applicationDraft = {
+  get: (key) =>
+    get(`${DRAFTS}?key=${encodeURIComponent(key)}`).then((r) => r?.data ?? null),
+  save: (key, draft) =>
+    put(DRAFTS, { ...draft, draft_key: key }).then((r) => r?.data ?? null),
+  delete: (key) => del(`${DRAFTS}?key=${encodeURIComponent(key)}`),
+}
+
 export const api = {
   get,
   post,
   postMultipart,
+  put,
+  delete: del,
   login: (credentials) => post('/api/auth/login/', credentials),
   refreshToken: (tokenData) => post('/api/auth/token/refresh/', tokenData),
   // POST multipart /api/origination/loanapplication/ — documents are uploaded
   // with the application creation, not afterwards.
   createApplication,
+  // --- Wizard drafts -------------------------------------------------------
+  applicationDraft,
   // --- Application record (OriginateDetail.jsx) ---------------------------
   // GET /api/origination/loanapplication/?id=<id> — the detail record;
   // PersonDocument pack attachments are embedded as `appl_documents`.
@@ -158,14 +198,29 @@ export const api = {
   // payload: application + product details, personal details, contacts,
   // documents, residential + employment history. Mapped via mapKycReport().
   kycReport: (id) => get(`/api/origination/reports/kyc/?id=${encodeURIComponent(id)}`),
-  // GET /api/origination/loan-products/ — the active catalogue. The endpoint
-  // may answer as a bare array, {data}, {results} or the api envelope.
-  loanProducts: async () => {
-    const r = await get('/api/origination/loan-products/?page_size=200')
-    if (Array.isArray(r)) return r
-    if (Array.isArray(r?.data)) return r.data
-    if (Array.isArray(r?.results)) return r.results
-    return []
+  // --- Document extraction (decisioning) -------------------------------------
+  // POST /api/decisioning/applications/{id}/identity-document — ID extraction.
+  // Accepts the ID image/PDF as multipart field `file`.
+  identityDocument: (applicationId, file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return postMultipart(`/api/decisioning/applications/${applicationId}/identity-document`, formData)
+  },
+  // POST /api/decisioning/applications/{id}/kra-pin — KRA PIN extraction.
+  // Accepts the certificate PDF as multipart field `file`.
+  kraPin: (applicationId, file) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    return postMultipart(`/api/decisioning/applications/${applicationId}/kra-pin`, formData)
+  },
+  // POST /api/decisioning/applications/{id}/income-analysis — M-Pesa income
+  // extraction. Accepts the statement as multipart field `file`, optional
+  // `password` for encrypted PDFs.
+  incomeAnalysisUpload: (applicationId, file, password) => {
+    const formData = new FormData()
+    formData.append('file', file)
+    if (password) formData.append('password', password)
+    return postMultipart(`/api/decisioning/applications/${applicationId}/income-analysis`, formData)
   },
   decide: (id) => post(`${ORIGINATION}${id}/decision/`),
   book: (id) => post(`${ORIGINATION}${id}/book/`),

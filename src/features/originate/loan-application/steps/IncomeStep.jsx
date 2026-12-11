@@ -30,7 +30,7 @@ const INCOME_DOCS = [
   { key: 'mpesa_statement', label: 'M-PESA statement', docType: 'MPESA_STATEMENT' },
 ]
 
-function MoneyField({ label, value, onChange, required = false, hint }) {
+function MoneyField({ label, value, onChange, required = false, hint, disabled = false }) {
   return (
     <div>
       <label className="block text-xs font-medium text-foreground mb-1">
@@ -39,18 +39,19 @@ function MoneyField({ label, value, onChange, required = false, hint }) {
       <input
         type="number"
         value={value ?? ''}
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => onChange?.(e.target.value)}
         min="0"
         step="100"
         placeholder="0"
         className={inputClass}
+        disabled={disabled}
       />
       {hint && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
     </div>
   )
 }
 
-export function IncomeStep({ formData, updateField, product }) {
+export function IncomeStep({ formData, updateField, product, readOnly = false }) {
   const [fileErrors, setFileErrors] = useState({})
   const status = formData.employment_status || ''
   const required = useMemo(() => requiredDocumentsFor(product), [product])
@@ -108,7 +109,7 @@ export function IncomeStep({ formData, updateField, product }) {
         <label className="block text-xs font-medium text-foreground mb-1">
           Employment Status <span className="text-destructive">*</span>
         </label>
-        <select value={status} onChange={handleStatusChange} className={inputClass}>
+        <select value={status} onChange={handleStatusChange} className={inputClass} disabled={readOnly}>
           <option value="">Select employment status</option>
           {EMPLOYMENT_STATUSES.map((s) => (
             <option key={s.value} value={s.value}>{s.label}</option>
@@ -126,17 +127,19 @@ export function IncomeStep({ formData, updateField, product }) {
               <input
                 type="text"
                 value={formData.employer_name || ''}
-                onChange={(e) => updateField('employer_name', e.target.value)}
+                onChange={(e) => updateField?.('employer_name', e.target.value)}
                 placeholder={NAME_FIELD_PLACEHOLDERS[status]}
                 className={inputClass}
+                disabled={readOnly}
               />
             </div>
             <MoneyField
               label="Monthly Income (KES)"
               value={formData.monthly_income}
-              onChange={(v) => updateField('monthly_income', v)}
+              onChange={(v) => updateField?.('monthly_income', v)}
               required
               hint="Stated income. Extraction and statements provide the verified figure."
+              disabled={readOnly}
             />
           </div>
 
@@ -149,8 +152,9 @@ export function IncomeStep({ formData, updateField, product }) {
                 <input
                   type="date"
                   value={formData.payslip_date || ''}
-                  onChange={(e) => updateField('payslip_date', e.target.value)}
+                  onChange={(e) => updateField?.('payslip_date', e.target.value)}
                   className={inputClass}
+                  disabled={readOnly}
                 />
                 <p className="mt-1 text-[11px] text-muted-foreground">
                   Should be within the last 3 months.
@@ -160,8 +164,9 @@ export function IncomeStep({ formData, updateField, product }) {
                 <input
                   type="checkbox"
                   checked={!!formData.salary_domiciled}
-                  onChange={(e) => updateField('salary_domiciled', e.target.checked)}
+                  onChange={(e) => updateField?.('salary_domiciled', e.target.checked)}
                   className="mt-0.5"
+                  disabled={readOnly}
                 />
                 <span>Salary is domiciled with the lender (direct salary payment).</span>
               </label>
@@ -189,25 +194,30 @@ export function IncomeStep({ formData, updateField, product }) {
                         <div className="text-xs text-destructive mt-1">{fileErrors[doc.key]}</div>
                       )}
                     </div>
-                    <label className="flex items-center gap-2 px-3 py-1.5 border border-input rounded-md hover:bg-accent cursor-pointer text-sm text-foreground transition-colors">
-                      {isRealFile(file) ? 'Change file' : 'Choose file'}
-                      <input
-                        type="file"
-                        accept=".pdf,.jpg,.jpeg,.png"
-                        onChange={handleFileChange(doc.key)}
-                        className="sr-only"
-                      />
-                    </label>
+                    {!readOnly && (
+                      <label className="flex items-center gap-2 px-3 py-1.5 border border-input rounded-md hover:bg-accent cursor-pointer text-sm text-foreground transition-colors">
+                        {isRealFile(file) ? 'Change file' : 'Choose file'}
+                        <input
+                          type="file"
+                          accept=".pdf,.jpg,.jpeg,.png"
+                          onChange={handleFileChange(doc.key)}
+                          className="sr-only"
+                          disabled={readOnly}
+                        />
+                      </label>
+                    )}
                     {isRealFile(file) && (
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-teal-700 truncate max-w-[10rem]">{file.name}</span>
-                        <button
-                          type="button"
-                          onClick={() => updateField(doc.key, null)}
-                          className="text-xs text-destructive hover:text-destructive/80"
-                        >
-                          Remove
-                        </button>
+                        {!readOnly && (
+                          <button
+                            type="button"
+                            onClick={() => updateField?.(doc.key, null)}
+                            className="text-xs text-destructive hover:text-destructive/80"
+                          >
+                            Remove
+                          </button>
+                        )}
                       </div>
                     )}
                   </div>
@@ -228,8 +238,9 @@ export function IncomeStep({ formData, updateField, product }) {
           <MoneyField
             label="Monthly Expenses (KES)"
             value={formData.monthly_expenses}
-            onChange={(v) => updateField('monthly_expenses', v)}
+            onChange={(v) => updateField?.('monthly_expenses', v)}
             required
+            disabled={readOnly}
           />
           <div>
             <label className="block text-xs font-medium text-foreground mb-1">
@@ -238,41 +249,47 @@ export function IncomeStep({ formData, updateField, product }) {
             <input
               type="number"
               value={formData.dependents ?? ''}
-              onChange={(e) => updateField('dependents', e.target.value)}
+              onChange={(e) => updateField?.('dependents', e.target.value)}
               min="0"
               step="1"
               placeholder="0"
               className={inputClass}
+              disabled={readOnly}
             />
           </div>
           <MoneyField
             label="Rent / Housing (KES)"
             value={formData.rent_or_housing}
-            onChange={(v) => updateField('rent_or_housing', v)}
+            onChange={(v) => updateField?.('rent_or_housing', v)}
             required
+            disabled={readOnly}
           />
           <MoneyField
             label="Other Income (KES)"
             value={formData.other_income}
-            onChange={(v) => updateField('other_income', v)}
+            onChange={(v) => updateField?.('other_income', v)}
             required
+            disabled={readOnly}
           />
           <MoneyField
             label="Existing Debt Service (KES / month)"
             value={formData.existing_debt_service}
-            onChange={(v) => updateField('existing_debt_service', v)}
+            onChange={(v) => updateField?.('existing_debt_service', v)}
             required
             hint="Total monthly repayments on other loans and obligations."
+            disabled={readOnly}
           />
         </div>
 
         <div className="mt-4">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-medium text-foreground">Existing debt breakdown</p>
-            <button type="button" onClick={addDebtRow} className="text-xs text-teal-700 hover:underline">
-              + Add debt
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <p className="text-xs font-medium text-foreground">Existing debt breakdown</p>
+              <button type="button" onClick={addDebtRow} className="text-xs text-teal-700 hover:underline">
+                + Add debt
+              </button>
+            </div>
+          )}
           {(formData.existing_debt_breakdown || []).length === 0 ? (
             <p className="mt-1 text-[11px] text-muted-foreground">
               No other debts declared. Add a row per lender / facility if any.
@@ -287,6 +304,7 @@ export function IncomeStep({ formData, updateField, product }) {
                       onChange={(e) => updateDebtRow(index, 'type', e.target.value)}
                       placeholder="Type (e.g. car loan)"
                       className={inputClass}
+                      disabled={readOnly}
                     />
                   </div>
                   <div className="col-span-2 sm:col-span-1">
@@ -295,6 +313,7 @@ export function IncomeStep({ formData, updateField, product }) {
                       onChange={(e) => updateDebtRow(index, 'lender', e.target.value)}
                       placeholder="Lender"
                       className={inputClass}
+                      disabled={readOnly}
                     />
                   </div>
                   <input
@@ -304,6 +323,7 @@ export function IncomeStep({ formData, updateField, product }) {
                     onChange={(e) => updateDebtRow(index, 'monthly_amount', e.target.value)}
                     placeholder="Monthly"
                     className={inputClass}
+                    disabled={readOnly}
                   />
                   <input
                     type="number"
@@ -312,14 +332,17 @@ export function IncomeStep({ formData, updateField, product }) {
                     onChange={(e) => updateDebtRow(index, 'outstanding_balance', e.target.value)}
                     placeholder="Outstanding"
                     className={inputClass}
+                    disabled={readOnly}
                   />
-                  <button
-                    type="button"
-                    onClick={() => removeDebtRow(index)}
-                    className="text-xs text-destructive hover:text-destructive/80 py-2"
-                  >
-                    Remove
-                  </button>
+                  {!readOnly && (
+                    <button
+                      type="button"
+                      onClick={() => removeDebtRow(index)}
+                      className="text-xs text-destructive hover:text-destructive/80 py-2"
+                    >
+                      Remove
+                    </button>
+                  )}
                 </div>
               ))}
             </div>

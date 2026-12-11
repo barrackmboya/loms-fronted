@@ -1,10 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
+import { useCallback, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Loader2, AlertCircle, RotateCcw, Save } from 'lucide-react'
 import { SlidePanel } from './SlidePanel'
 import { useLoanApplication } from '../loan-application/hooks/useLoanApplication'
+import { useFormDraft } from '../loan-application/hooks/useFormDraft'
 import { useLoanProducts } from '../loan-application/hooks/useLoanProducts'
 import { PersonalInfoStep } from '../loan-application/steps/PersonalInfo'
-import { LoanDetailsStep } from '../loan-application/steps/LoanDetails'
+import { ProductSelectionStep } from '../loan-application/steps/ProductSelection'
+import { TermsConditionsStep } from '../loan-application/steps/TermsConditions'
+import { ProductFormStep } from '../loan-application/steps/ProductForm'
 import { DocumentsStep } from '../loan-application/steps/Documents'
 import { AddressStep } from '../loan-application/steps/AddressStep'
 import { IncomeStep } from '../loan-application/steps/IncomeStep'
@@ -29,9 +32,23 @@ export default function NewApplicationDialog({
   channel = 'APP',
   onCreated,
 }) {
-  const [stepIndex, setStepIndex] = useState(0)
-  const [formData, setFormData] = useState(createInitialForm)
   const [submitError, setSubmitError] = useState(null)
+  const {
+    formData,
+    setFormData,
+    stepIndex,
+    setStepIndex,
+    savedAt,
+    restoredAt,
+    clearDraft,
+    resetDraft,
+  } = useFormDraft({
+    createInitial: createInitialForm,
+    maxStep: STEPS.length - 1,
+    remote: true,
+    channel,
+    enabled: open,
+  })
   const idempotencyKeyRef = useRef(newIdempotencyKey())
 
   const { submitApplicationMultipart, submitting, error: hookError } = useLoanApplication()
@@ -55,21 +72,13 @@ export default function NewApplicationDialog({
     [formData, product],
   )
 
-  // A fresh panel is a fresh application attempt. Resetting here also gives
-  // each attempt its own Idempotency-Key, so retrying the same submit returns
-  // the original record while a new application creates a new one.
-  useEffect(() => {
-    if (!open) return
-    setStepIndex(0)
-    setFormData(createInitialForm())
-    setSubmitError(null)
-    idempotencyKeyRef.current = newIdempotencyKey()
-  }, [open])
+  // Drafts intentionally survive closing the panel; the applicant can resume
+  // later. A successful submission clears and resets the draft below.
 
   const nextStep = useCallback(() => {
-    if (stepErrors.length || stepIndex >= STEPS.length - 1) return
+    if (stepIndex >= STEPS.length - 1) return
     setStepIndex((i) => i + 1)
-  }, [stepErrors.length, stepIndex])
+  }, [stepIndex])
 
   const prevStep = useCallback(() => {
     if (stepIndex > 0) setStepIndex((i) => i - 1)
@@ -94,12 +103,14 @@ export default function NewApplicationDialog({
         idempotencyKey: idempotencyKeyRef.current,
       })
       idempotencyKeyRef.current = newIdempotencyKey()
+      clearDraft()
+      resetDraft()
       onOpenChange(false)
       onCreated?.()
     } catch (e) {
       setSubmitError(e.message || 'Failed to submit application')
     }
-  }, [allErrors, formData, channel, submitApplicationMultipart, onOpenChange, onCreated])
+  }, [allErrors, formData, channel, submitApplicationMultipart, clearDraft, resetDraft, onOpenChange, onCreated])
 
   return (
     <SlidePanel
@@ -109,6 +120,26 @@ export default function NewApplicationDialog({
       subtitle="Complete the form to submit a loan application"
     >
       <div className="flex flex-col h-full min-h-0">
+        {restoredAt && (
+          <div className="mb-3 flex flex-wrap items-center gap-2 rounded-md border border-teal-200 bg-teal-50 p-2.5 text-xs text-teal-900">
+            <Save className="h-3.5 w-3.5 text-teal-700" aria-hidden="true" />
+            <span className="flex-1">
+              Draft restored from {restoredAt.toLocaleString()}.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                if (window.confirm('Start a new application? Your saved draft will be discarded.')) {
+                  resetDraft()
+                }
+              }}
+              className="inline-flex items-center gap-1 font-medium text-teal-800 hover:text-teal-900"
+            >
+              <RotateCcw className="h-3 w-3" aria-hidden="true" /> Start over
+            </button>
+          </div>
+        )}
+
         {/* Step indicator */}
         <div className="flex flex-wrap gap-1 mb-4">
           {STEPS.map((step, idx) => (
@@ -139,14 +170,27 @@ export default function NewApplicationDialog({
 
         {/* Step content — vertical scrollbar inside the panel body */}
         <div className="flex-1 min-h-0 overflow-y-auto space-y-6">
-          {currentStep.key === 'personal' && (
-            <PersonalInfoStep formData={formData} updateField={updateField} />
-          )}
-          {currentStep.key === 'loan' && (
-            <LoanDetailsStep
+          {currentStep.key === 'product-selection' && (
+            <ProductSelectionStep
               formData={formData}
               updateField={updateField}
               products={products}
+            />
+          )}
+          {currentStep.key === 'terms-conditions' && (
+            <TermsConditionsStep
+              formData={formData}
+              updateField={updateField}
+              product={product}
+            />
+          )}
+          {currentStep.key === 'personal' && (
+            <PersonalInfoStep formData={formData} updateField={updateField} />
+          )}
+          {currentStep.key === 'product-form' && (
+            <ProductFormStep
+              formData={formData}
+              updateField={updateField}
               product={product}
             />
           )}
@@ -205,8 +249,11 @@ export default function NewApplicationDialog({
             </button>
           ) : null}
 
-          <div className="text-xs text-muted-foreground font-mono whitespace-nowrap">
-            Step {stepIndex + 1} of {STEPS.length}
+          <div className="text-xs text-muted-foreground font-mono whitespace-nowrap text-center">
+            <div>Step {stepIndex + 1} of {STEPS.length}</div>
+            <div className="mt-0.5 text-[10px] text-muted-foreground/80" aria-live="polite">
+              {savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Autosave on'}
+            </div>
           </div>
 
           {isLastStep ? (
@@ -228,9 +275,8 @@ export default function NewApplicationDialog({
           ) : (
             <button
               onClick={nextStep}
-              disabled={isBusy || stepErrors.length > 0}
+              disabled={isBusy}
               className="btn"
-              title={stepErrors[0] || undefined}
             >
               Next <ChevronRight className="h-4 w-4 ml-2" />
             </button>

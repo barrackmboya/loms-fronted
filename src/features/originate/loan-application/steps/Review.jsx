@@ -49,7 +49,7 @@ function Card({ title, children }) {
   )
 }
 
-export function ReviewStep({ formData, updateField, product, required: requiredOverride }) {
+export function ReviewStep({ formData, updateField, product, required: requiredOverride, readOnly = false }) {
   const required = (requiredOverride?.length
     ? requiredOverride
     : requiredDocumentsFor(product)
@@ -62,7 +62,8 @@ export function ReviewStep({ formData, updateField, product, required: requiredO
   const a = formData.address || {}
 
   const toggleConsent = (key, checked) => {
-    updateField('consents', (prev = {}) => ({ ...prev, [key]: checked }))
+    if (readOnly) return
+    updateField?.('consents', (prev = {}) => ({ ...prev, [key]: checked }))
   }
 
   return (
@@ -161,6 +162,7 @@ export function ReviewStep({ formData, updateField, product, required: requiredO
               checked={!!formData.consents?.[consent.key]}
               onChange={(e) => toggleConsent(consent.key, e.target.checked)}
               className="mt-0.5"
+              disabled={readOnly}
             />
             <span>
               <span className="font-medium">{consent.label}</span>
@@ -173,8 +175,9 @@ export function ReviewStep({ formData, updateField, product, required: requiredO
           <input
             type="checkbox"
             checked={!!formData.sanctions_screened}
-            onChange={(e) => updateField('sanctions_screened', e.target.checked)}
+            onChange={(e) => updateField?.('sanctions_screened', e.target.checked)}
             className="mt-0.5"
+            disabled={readOnly}
           />
           <span>
             <span className="font-medium">Sanctions / PEP screening completed</span>
@@ -189,8 +192,9 @@ export function ReviewStep({ formData, updateField, product, required: requiredO
           <input
             type="checkbox"
             checked={!!formData.declarations_accepted}
-            onChange={(e) => updateField('declarations_accepted', e.target.checked)}
+            onChange={(e) => updateField?.('declarations_accepted', e.target.checked)}
             className="mt-0.5"
+            disabled={readOnly}
           />
           <span>
             <span className="font-medium">Declaration accepted</span>

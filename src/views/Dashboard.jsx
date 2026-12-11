@@ -119,42 +119,42 @@ function ChartTooltip({ active, payload, label, valueFormatter }) {
   )
 }
 
-/** Line dot that renders a direct label on the final point of each series. */
-function makeEndDot(color, total, dy = 0) {
-  const EndDot = ({ cx, cy, index, value }) => {
-    if (cx == null || cy == null) return null
-    const last = index === total - 1
-    return (
-      <g>
-        <circle
-          cx={cx}
-          cy={cy}
-          r={last ? 5 : 3}
-          fill={last ? color : 'var(--panel)'}
-          stroke={color}
-          strokeWidth={2}
-        />
-        {last && (
-          <text
-            x={cx + 9}
-            y={cy + 4 + dy}
-            fill={color}
-            stroke="var(--panel)"
-            strokeWidth={3}
-            paintOrder="stroke"
-            fontSize={11}
-            fontWeight={600}
-            style={{ fontVariantNumeric: 'tabular-nums' }}
-          >
-            {Number(value ?? 0).toLocaleString()}
-          </text>
-        )}
-      </g>
-    )
-  }
-  EndDot.displayName = 'EndDot'
-  return EndDot
+/** Line dot that renders a direct label on the final point of each series.
+    Rendered as a React element (not a component function) so recharts'
+    cloneElement path applies the per-point key; passing a bare function would
+    skip keying and trigger React's missing-key warning. */
+const EndDot = ({ color, total, dy = 0, cx, cy, index, value }) => {
+  if (cx == null || cy == null) return null
+  const last = index === total - 1
+  return (
+    <g>
+      <circle
+        cx={cx}
+        cy={cy}
+        r={last ? 5 : 3}
+        fill={last ? color : 'var(--panel)'}
+        stroke={color}
+        strokeWidth={2}
+      />
+      {last && (
+        <text
+          x={cx + 9}
+          y={cy + 4 + dy}
+          fill={color}
+          stroke="var(--panel)"
+          strokeWidth={3}
+          paintOrder="stroke"
+          fontSize={11}
+          fontWeight={600}
+          style={{ fontVariantNumeric: 'tabular-nums' }}
+        >
+          {Number(value ?? 0).toLocaleString()}
+        </text>
+      )}
+    </g>
+  )
 }
+EndDot.displayName = 'EndDot'
 
 /** Bar value label; transitions carry an explicit +/- sign. */
 function makeBarLabel(bars) {
@@ -370,7 +370,7 @@ export default function Dashboard({ userProfile }) {
                       name={BAND_RISK_LABEL[band]}
                       stroke={BAND_COLOR[band]}
                       strokeWidth={2}
-                      dot={makeEndDot(BAND_COLOR[band], trend.length, BAND_LABEL_DY[band])}
+                      dot={<EndDot color={BAND_COLOR[band]} total={trend.length} dy={BAND_LABEL_DY[band]} />}
                       activeDot={{ r: 5 }}
                       isAnimationActive={false}
                     />

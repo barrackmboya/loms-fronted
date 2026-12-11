@@ -87,7 +87,10 @@ function InlineVerificationField({
   onVerifyOtp,
   onValueChange,
   fieldKey,
+  readOnly = false,
 }) {
+  const disabled = readOnly || verified
+
   return (
     <div className="space-y-2">
       <Label required>{label}</Label>
@@ -101,39 +104,41 @@ function InlineVerificationField({
           <input
             type={type}
             value={value}
-            onChange={(e) => onValueChange(fieldKey, e.target.value)}
-            disabled={verified}
+            onChange={(e) => onValueChange?.(fieldKey, e.target.value)}
+            disabled={disabled}
             placeholder={type === 'email' ? 'e.g. amara@example.com' : 'e.g. 0712345678'}
             className={`${inputClass} ${verified ? 'bg-muted/50 cursor-not-allowed' : ''} ${Icon ? 'pl-10' : ''}`}
             autoComplete={type}
           />
         </div>
-        <button
-          onClick={onSendOtp}
-          disabled={sending || verified || !value}
-          className={`${primaryButtonClass} ${sending || verified ? 'opacity-50' : ''}`}
-        >
-          {sending ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Sending…
-            </>
-          ) : verified ? (
-            <>
-              <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" /> Verified
-            </>
-          ) : codeSent ? (
-            <>
-              <Icon className="h-3.5 w-3.5 mr-1.5" /> Resend
-            </>
-          ) : (
-            <>
-              <Icon className="h-3.5 w-3.5 mr-1.5" /> Verify
-            </>
-          )}
-        </button>
+        {!readOnly && (
+          <button
+            onClick={onSendOtp}
+            disabled={sending || verified || !value}
+            className={`${primaryButtonClass} ${sending || verified ? 'opacity-50' : ''}`}
+          >
+            {sending ? (
+              <>
+                <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" /> Sending…
+              </>
+            ) : verified ? (
+              <>
+                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" /> Verified
+              </>
+            ) : codeSent ? (
+              <>
+                <Icon className="h-3.5 w-3.5 mr-1.5" /> Resend
+              </>
+            ) : (
+              <>
+                <Icon className="h-3.5 w-3.5 mr-1.5" /> Verify
+              </>
+            )}
+          </button>
+        )}
       </div>
 
-      {codeSent && !verified && (
+      {codeSent && !verified && !readOnly && (
         <div className="space-y-2 pl-0">
           <div className="flex items-center gap-2">
             <CodeInputs
@@ -141,7 +146,7 @@ function InlineVerificationField({
               onChange={(i, d) => {
                 const next = (code || '').split('')
                 next[i] = d
-                onValueChange(fieldKey + '_code', next.join(''))
+                onValueChange?.(fieldKey + '_code', next.join(''))
               }}
               disabled={verifying}
             />
@@ -177,7 +182,7 @@ function InlineVerificationField({
   )
 }
 
-export function PersonalInfoStep({ formData, updateField }) {
+export function PersonalInfoStep({ formData, updateField, readOnly = false }) {
   const expiryRequired = ID_TYPES_REQUIRING_EXPIRY.has(formData.id_type)
 
   // --- Contact verification state ---
@@ -274,10 +279,11 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="text"
             value={formData.first_name || ''}
-            onChange={(e) => updateField('first_name', e.target.value)}
+            onChange={(e) => updateField?.('first_name', e.target.value)}
             placeholder="e.g. Amara"
             className={inputClass}
             autoComplete="given-name"
+            disabled={readOnly}
           />
         </div>
         <div>
@@ -285,10 +291,11 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="text"
             value={formData.middle_name || ''}
-            onChange={(e) => updateField('middle_name', e.target.value)}
+            onChange={(e) => updateField?.('middle_name', e.target.value)}
             placeholder="e.g. Elizabeth"
             className={inputClass}
             autoComplete="additional-name"
+            disabled={readOnly}
           />
         </div>
         <div>
@@ -296,10 +303,11 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="text"
             value={formData.last_name || ''}
-            onChange={(e) => updateField('last_name', e.target.value)}
+            onChange={(e) => updateField?.('last_name', e.target.value)}
             placeholder="e.g. Okoye"
             className={inputClass}
             autoComplete="family-name"
+            disabled={readOnly}
           />
         </div>
       </div>
@@ -309,8 +317,9 @@ export function PersonalInfoStep({ formData, updateField }) {
           <Label required>ID Type</Label>
           <select
             value={formData.id_type || 'NATIONAL_ID'}
-            onChange={(e) => updateField('id_type', e.target.value)}
+            onChange={(e) => updateField?.('id_type', e.target.value)}
             className={inputClass}
+            disabled={readOnly}
           >
             {ID_TYPES.map((type) => (
               <option key={type.value} value={type.value}>{type.label}</option>
@@ -322,10 +331,11 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="text"
             value={formData.id_number || ''}
-            onChange={(e) => updateField('id_number', e.target.value)}
+            onChange={(e) => updateField?.('id_number', e.target.value)}
             placeholder="e.g. 12345678"
             className={inputClass}
             autoComplete="off"
+            disabled={readOnly}
           />
         </div>
       </div>
@@ -336,11 +346,12 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="text"
             value={formData.issuing_country || ''}
-            onChange={(e) => updateField('issuing_country', e.target.value.toUpperCase())}
+            onChange={(e) => updateField?.('issuing_country', e.target.value.toUpperCase())}
             placeholder="KE"
             maxLength={3}
             className={`${inputClass} font-mono uppercase`}
             autoComplete="country"
+            disabled={readOnly}
           />
         </div>
         <div>
@@ -348,8 +359,9 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="date"
             value={formData.id_expiry || ''}
-            onChange={(e) => updateField('id_expiry', e.target.value)}
+            onChange={(e) => updateField?.('id_expiry', e.target.value)}
             className={inputClass}
+            disabled={readOnly}
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
             {expiryRequired ? 'Required for passports and licences.' : 'Leave blank if the ID does not expire.'}
@@ -360,10 +372,11 @@ export function PersonalInfoStep({ formData, updateField }) {
           <input
             type="date"
             value={formData.date_of_birth || ''}
-            onChange={(e) => updateField('date_of_birth', e.target.value)}
+            onChange={(e) => updateField?.('date_of_birth', e.target.value)}
             max={new Date().toISOString().slice(0, 10)}
             className={inputClass}
             autoComplete="bday"
+            disabled={readOnly}
           />
         </div>
       </div>
@@ -399,6 +412,7 @@ export function PersonalInfoStep({ formData, updateField }) {
             onVerifyOtp={handleVerifyEmailOtp}
             onValueChange={updateField}
             fieldKey="email"
+            readOnly={readOnly}
           />
           <InlineVerificationField
             label="Phone"
@@ -415,6 +429,7 @@ export function PersonalInfoStep({ formData, updateField }) {
             onVerifyOtp={handleVerifySmsOtp}
             onValueChange={updateField}
             fieldKey="phone"
+            readOnly={readOnly}
           />
         </div>
 
@@ -425,7 +440,7 @@ export function PersonalInfoStep({ formData, updateField }) {
         )}
       </div>
 
-      <LivenessStep formData={formData} updateField={updateField} />
+      <LivenessStep formData={formData} updateField={updateField} readOnly={readOnly} />
     </div>
   )
 }

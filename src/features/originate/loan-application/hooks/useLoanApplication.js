@@ -9,7 +9,7 @@
 import { useCallback, useState } from 'react'
 import { api } from '../../../../lib/api'
 import { toast } from '../../../../components/ui/sonner'
-import { buildApplicationPayload } from '../lib/form'
+import { buildApplicationPayload, createInitialExtracted, prefillPersonalInfo, prefillIncome } from '../lib/form'
 
 const isFile = (value) =>
   typeof File !== 'undefined' && value instanceof File
@@ -65,6 +65,7 @@ export function useLoanApplication() {
   const [application, setApplication] = useState(null)
   const [applicationId, setApplicationId] = useState(null)
   const [reference, setReference] = useState(null)
+  const [extractedData, setExtractedData] = useState(createInitialExtracted)
 
   // ---------- POST: create application (JSON, file-less fallback) ----------
 
@@ -173,6 +174,58 @@ export function useLoanApplication() {
     setError(null)
   }, [])
 
+  // ---------- document extraction (auto-population) ----------
+
+  /** Upload a document to the backend extraction endpoint and store the result. */
+  const triggerExtraction = useCallback(
+    async (docType, file, applicationIdParam) => {
+      const appId = applicationIdParam || applicationId
+      if (!appId || !file) return null
+      try {
+        let result
+        switch (docType) {
+          case 'identity':
+            result = await api.identityDocument(appId, file)
+            setExtractedData((prev) => ({ ...prev, identity: result }))
+            break
+          case 'kra_pin':
+            result = await api.kraPin(appId, file)
+            setExtractedData((prev) => ({ ...prev, kraPin: result }))
+            break
+          case 'income':
+            result = await api.incomeAnalysisUpload(appId, file)
+            setExtractedData((prev) => ({ ...prev, mpesa: result }))
+            break
+          default:
+            return null
+        }
+        return result
+      } catch (e) {
+        console.error(`Extraction failed for ${docType}:`, e.message)
+        return null
+      }
+    },
+    [applicationId],
+  )
+
+  /**
+   * Compute field updates for a wizard step from the accumulated extracted data.
+   * Returns a partial form-data object the caller merges into formData.
+   */
+  const applyPrefill = useCallback(
+    (stepKey) => {
+      switch (stepKey) {
+        case 'personal':
+          return prefillPersonalInfo(extractedData)
+        case 'income':
+          return prefillIncome(extractedData)
+        default:
+          return {}
+      }
+    },
+    [extractedData],
+  )
+
   return {
     submitApplication,
     submitApplicationMultipart,
@@ -181,9 +234,12 @@ export function useLoanApplication() {
     applicationId,
     reference,
     application,
+    extractedData,
     fetchApplication,
     fetching,
     clearError,
     clearApplication,
+    triggerExtraction,
+    applyPrefill,
   }
 }

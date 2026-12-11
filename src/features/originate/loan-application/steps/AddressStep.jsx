@@ -51,7 +51,7 @@ async function fetchOptions(endpoint, params = {}) {
   return []
 }
 
-export function AddressStep({ formData, updateField }) {
+export function AddressStep({ formData, updateField, readOnly = false }) {
   const address = { ...INITIAL_ADDRESS, ...formData.address }
 
   const [loading, setLoading] = useState({
@@ -300,7 +300,7 @@ export function AddressStep({ formData, updateField }) {
 
   // ---------- Render helpers ----------
 
-  const renderSelect = ({ label, value, options: opts, onChange, placeholder, isLoading, err, disabled, onRetry }) => {
+  const renderSelect = ({ label, value, options: opts, onChange, placeholder, isLoading, err, disabled, onRetry, readOnly = false }) => {
     const showSpinner = isLoading && !opts.length
 
     // Find the selected option's index by matching id/osm_id, falling back to
@@ -336,7 +336,7 @@ export function AddressStep({ formData, updateField }) {
             const idx = parseInt(val, 10)
             onChange(opts[idx] || null)
           }}
-          disabled={disabled}
+          disabled={disabled || readOnly}
           className="w-full min-w-0 px-3 py-2 text-sm border border-input bg-background rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/20"
         >
           {showSpinner && (
@@ -393,6 +393,7 @@ export function AddressStep({ formData, updateField }) {
           address.ward,
           address.neighborhood
         ),
+      readOnly,
     })
   }
 
@@ -501,6 +502,7 @@ export function AddressStep({ formData, updateField }) {
             onChange={handleText('plot_number')}
             placeholder="e.g. Plot 14"
             className="w-full min-w-0 px-3 py-2 text-sm border border-input bg-background rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            disabled={readOnly}
           />
         </div>
         <div>
@@ -511,6 +513,7 @@ export function AddressStep({ formData, updateField }) {
             onChange={handleText('postal_code')}
             placeholder="e.g. 00100"
             className="w-full min-w-0 px-3 py-2 text-sm border border-input bg-background rounded-md focus:outline-none focus:ring-2 focus:ring-teal-500/20"
+            disabled={readOnly}
           />
         </div>
       </div>

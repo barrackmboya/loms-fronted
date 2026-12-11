@@ -3,11 +3,15 @@
 // exactly the same payload.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, AlertCircle } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, AlertCircle, Clock, Eye, Lock, RotateCcw, Save } from 'lucide-react'
 import { useLoanApplication } from './hooks/useLoanApplication'
+import { useFormDraft } from './hooks/useFormDraft'
 import { useLoanProducts } from './hooks/useLoanProducts'
 import { PersonalInfoStep } from './steps/PersonalInfo'
-import { LoanDetailsStep } from './steps/LoanDetails'
+import { ProductSelectionStep } from './steps/ProductSelection'
+import { TermsConditionsStep } from './steps/TermsConditions'
+import { ProductFormStep } from './steps/ProductForm'
+import { GuarantorsStep } from './steps/GuarantorsStep'
 import { DocumentsStep } from './steps/Documents'
 import { AddressStep } from './steps/AddressStep'
 import { IncomeStep } from './steps/IncomeStep'
@@ -26,19 +30,51 @@ function newIdempotencyKey() {
   return `app-${Date.now()}-${Math.random().toString(16).slice(2)}`
 }
 
+function newIdempotencyKey() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID()
+  return `app-${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
 export function ApplyPage({ onBack }) {
-  const [stepIndex, setStepIndex] = useState(0)
-  const [formData, setFormData] = useState(createInitialForm)
+  const {
+    formData,
+    setFormData,
+    stepIndex,
+    setStepIndex,
+    savedAt,
+    restoredAt,
+    clearDraft,
+    resetDraft,
+  } = useFormDraft({
+    createInitial: createInitialForm,
+    maxStep: STEPS.length - 1,
+    remote: true,
+  })
   const [submitError, setSubmitError] = useState(null)
+  const [showGuarantorBanner, setShowGuarantorBanner] = useState(false)
+  const [previewStepIndex, setPreviewStepIndex] = useState(null)
   const idempotencyKeyRef = useRef(newIdempotencyKey())
 
-  const { submitApplicationMultipart, submitting, error: hookError } = useLoanApplication()
+  const { submitApplicationMultipart, submitting, error: hookError, applicationId, extractedData, triggerExtraction, applyPrefill } = useLoanApplication()
   const { products, error: productsError } = useLoanProducts()
+
+  const product = useMemo(() => selectedProduct(products, formData), [products, formData])
+  const required = useMemo(() => requiredDocumentsFor(product), [product])
+
+  // Check if a step can be previewed (previous steps have errors)
+  const canPreviewStep = useCallback((targetIndex) => {
+    if (targetIndex <= stepIndex) return false // Current or past steps don't need preview
+    // Check if all previous steps up to targetIndex-1 have errors
+    for (let i = 0; i < targetIndex; i++) {
+      const step = STEPS[i]
+      const errors = validateStep(step.key, formData, { product })
+      if (errors.length > 0) return true // Can preview if any previous step has errors
+    }
+    return false
+  }, [stepIndex, formData, product])
 
   const currentStep = STEPS[stepIndex]
   const isLastStep = stepIndex === STEPS.length - 1
-  const product = useMemo(() => selectedProduct(products, formData), [products, formData])
-  const required = useMemo(() => requiredDocumentsFor(product), [product])
   const stepErrors = useMemo(
     () => validateStep(currentStep.key, formData, { product }),
     [currentStep.key, formData, product],
@@ -48,10 +84,46 @@ export function ApplyPage({ onBack }) {
     [formData, product],
   )
 
+  // Check for pending guarantors
+  const pendingGuarantors = useMemo(
+    () => (formData.guarantors || []).filter((g) => g.status !== 'APPROVED'),
+    [formData.guarantors],
+  )
+
+  // Show guarantor banner on review step if there are pending guarantors
+  useEffect(() => {
+    if (currentStep.key === 'review' && pendingGuarantors.length > 0) {
+      setShowGuarantorBanner(true)
+    } else {
+      setShowGuarantorBanner(false)
+    }
+  }, [currentStep.key, pendingGuarantors])
+
+  // Apply extracted-data prefill when entering a step that has it. Only
+  // fields still empty are filled — extracted values are hints, not locks.
+  useEffect(() => {
+    if (currentStep.key !== 'personal' && currentStep.key !== 'income') return
+    const updates = applyPrefill(currentStep.key)
+    if (Object.keys(updates).length === 0) return
+    setFormData((prev) => {
+      const next = { ...prev }
+      let changed = false
+      for (const [key, value] of Object.entries(updates)) {
+        const current = next[key]
+        const empty = current == null || current === '' || (typeof current === 'object' && !current)
+        if (empty && value != null && value !== '') {
+          next[key] = value
+          changed = true
+        }
+      }
+      return changed ? next : prev
+    })
+  }, [currentStep.key, applyPrefill])
+
   const nextStep = useCallback(() => {
-    if (stepErrors.length || stepIndex >= STEPS.length - 1) return
+    if (stepIndex >= STEPS.length - 1) return
     setStepIndex((i) => i + 1)
-  }, [stepErrors.length, stepIndex])
+  }, [stepIndex])
 
   const prevStep = useCallback(() => {
     if (stepIndex > 0) setStepIndex((i) => i - 1)
@@ -66,8 +138,14 @@ export function ApplyPage({ onBack }) {
 
   const handleSubmit = useCallback(async () => {
     setSubmitError(null)
-    if (allErrors.length) {
-      setSubmitError(allErrors.slice(0, 5).join(' '))
+    // Use validateSubmission for final submit check (includes guarantor approval)
+    const submissionErrors = validateApplication(formData, { product })
+    if (submissionErrors.length) {
+      setSubmitError(submissionErrors.slice(0, 5).join(' '))
+      // Scroll to review step if guarantor errors
+      if (submissionErrors.some((e) => e.includes('guarantor'))) {
+        setStepIndex(STEPS.length - 1)
+      }
       return
     }
     try {
@@ -75,12 +153,13 @@ export function ApplyPage({ onBack }) {
         channel: 'APP',
         idempotencyKey: idempotencyKeyRef.current,
       })
+      clearDraft()
       idempotencyKeyRef.current = newIdempotencyKey()
       onBack()
     } catch (e) {
       setSubmitError(e.message || 'Failed to submit application')
     }
-  }, [allErrors, formData, submitApplicationMultipart, onBack])
+  }, [formData, product, submitApplicationMultipart, onBack])
 
   // Keep the page title in sync with the rest of the app.
   useEffect(() => {
@@ -88,7 +167,7 @@ export function ApplyPage({ onBack }) {
   }, [])
 
   return (
-    <div className="max-w-3xl mx-auto space-y-6 p-4">
+    <div className="max-w-5xl mx-auto space-y-6 p-4">
       <div className="flex items-center gap-2">
         <button
           onClick={onBack}
@@ -105,51 +184,194 @@ export function ApplyPage({ onBack }) {
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-1 mb-6">
-        {STEPS.map((step, idx) => (
-          <div
-            key={step.key}
-            className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors border"
-            style={{
-              backgroundColor:
-                idx < stepIndex
-                  ? 'rgba(23, 107, 99, 0.1)'
-                  : idx === stepIndex
-                  ? 'var(--teal)'
-                  : 'rgba(235, 245, 244, 0.6)',
-              color: idx === stepIndex ? '#ffffff' : idx < stepIndex ? '#0f766e' : '#6b7280',
-              borderColor:
-                idx < stepIndex
-                  ? 'rgba(23, 107, 99, 0.2)'
-                  : idx === stepIndex
-                  ? 'var(--teal)'
-                  : 'transparent',
+      {restoredAt && (
+        <div className="flex flex-wrap items-center gap-3 p-3 rounded-lg border border-teal-200 bg-teal-50 text-sm text-teal-900">
+          <Save className="h-4 w-4 text-teal-700" aria-hidden="true" />
+          <span className="flex-1">
+            Draft restored from {restoredAt.toLocaleString()}. Continue where you left off.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm('Start a new application? Your saved draft will be discarded.')) {
+                resetDraft()
+                setPreviewStepIndex(null)
+              }
             }}
+            className="btn ghost text-xs inline-flex items-center gap-1"
           >
-            <span className="font-mono">{idx + 1}</span>
-            <span>{step.label}</span>
-          </div>
-        ))}
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start over
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-wrap gap-1 mb-6">
+        {STEPS.map((step, idx) => {
+          const isCurrent = idx === stepIndex
+          const isPast = idx < stepIndex
+          const isFuture = idx > stepIndex
+          const isPreview = previewStepIndex === idx
+          const canPreview = isFuture && canPreviewStep(idx)
+
+          return (
+            <div
+              key={step.key}
+              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors border cursor-pointer relative"
+              style={{
+                backgroundColor:
+                  isCurrent
+                    ? 'var(--teal)'
+                    : isPast
+                    ? 'rgba(23, 107, 99, 0.1)'
+                    : isPreview
+                    ? 'rgba(235, 245, 244, 0.3)'
+                    : 'rgba(235, 245, 244, 0.6)',
+                color: isCurrent ? '#ffffff' : isPast ? '#0f766e' : '#6b7280',
+                borderColor:
+                  isCurrent
+                    ? 'var(--teal)'
+                    : isPast
+                    ? 'rgba(23, 107, 99, 0.2)'
+                    : isPreview
+                    ? 'var(--teal)'
+                    : 'transparent',
+                opacity: canPreview ? 1 : isFuture ? 0.6 : 1,
+              }}
+              onClick={() => {
+                if (canPreview) {
+                  setPreviewStepIndex(isPreview ? null : idx)
+                }
+              }}
+              onKeyDown={(e) => {
+                if (canPreview && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault()
+                  setPreviewStepIndex(isPreview ? null : idx)
+                }
+              }}
+              tabIndex={canPreview ? 0 : -1}
+              title={canPreview ? 'Click to preview (read-only)' : isFuture ? 'Complete previous steps to access' : ''}
+            >
+              <span className="font-mono">{idx + 1}</span>
+              <span className="flex-1 truncate">{step.label}</span>
+              {isPreview && <Eye className="h-4 w-4 text-teal-600" />}
+              {canPreview && !isPreview && <Eye className="h-4 w-4 text-muted-foreground opacity-50" />}
+              {isFuture && !canPreview && <Lock className="h-4 w-4 text-muted-foreground opacity-50" />}
+            </div>
+          )
+        })}
       </div>
+
+      {/* Guarantor pending notification banner */}
+      {showGuarantorBanner && (
+        <div className="p-4 rounded-lg border border-amber-200 bg-amber-50">
+          <div className="flex items-start gap-3">
+            <Clock className="h-5 w-5 text-amber-600 flex-shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="font-medium text-amber-800">Guarantor Approvals Pending</p>
+              <p className="text-sm text-amber-700 mt-1">
+                {pendingGuarantors.length} guarantor{pendingGuarantors.length > 1 ? 's' : ''} still need to approve.
+                The application cannot be submitted until all guarantors have approved.
+              </p>
+              <p className="text-xs text-amber-600 mt-2">
+                You can continue editing other sections. Guarantors will receive OTP via SMS and email.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="space-y-6">
         {currentStep.key === 'personal' && (
-          <PersonalInfoStep formData={formData} updateField={updateField} />
+          <PersonalInfoStep
+            formData={formData}
+            updateField={previewStepIndex === 3 ? undefined : updateField}
+            readOnly={previewStepIndex === 3}
+          />
         )}
-        {currentStep.key === 'loan' && (
-          <LoanDetailsStep formData={formData} updateField={updateField} products={products} product={product} />
+        {currentStep.key === 'product-selection' && (
+          <ProductSelectionStep
+            formData={formData}
+            updateField={previewStepIndex === 0 ? undefined : updateField}
+            products={products}
+            readOnly={previewStepIndex === 0}
+          />
+        )}
+        {currentStep.key === 'terms-conditions' && (
+          <TermsConditionsStep
+            formData={formData}
+            updateField={previewStepIndex === 1 ? undefined : updateField}
+            product={product}
+            readOnly={previewStepIndex === 1}
+          />
+        )}
+        {currentStep.key === 'product-form' && (
+          <ProductFormStep
+            formData={formData}
+            updateField={previewStepIndex === 2 ? undefined : updateField}
+            product={product}
+            readOnly={previewStepIndex === 2}
+          />
+        )}
+        {currentStep.key === 'guarantors' && (
+          <GuarantorsStep
+            formData={formData}
+            updateField={previewStepIndex === 5 ? undefined : updateField}
+            product={product}
+            readOnly={previewStepIndex === 5}
+          />
         )}
         {currentStep.key === 'documents' && (
-          <DocumentsStep formData={formData} updateField={updateField} product={product} required={required} />
+          <DocumentsStep
+            formData={formData}
+            updateField={previewStepIndex === 6 ? undefined : updateField}
+            product={product}
+            required={required}
+            readOnly={previewStepIndex === 6}
+            triggerExtraction={triggerExtraction}
+            applicationId={applicationId}
+          />
         )}
         {currentStep.key === 'income' && (
-          <IncomeStep formData={formData} updateField={updateField} product={product} />
+          <IncomeStep
+            formData={formData}
+            updateField={previewStepIndex === 4 ? undefined : updateField}
+            product={product}
+            readOnly={previewStepIndex === 4}
+          />
         )}
         {currentStep.key === 'address' && (
-          <AddressStep formData={formData} updateField={updateField} />
+          <AddressStep
+            formData={formData}
+            updateField={previewStepIndex === 7 ? undefined : updateField}
+            readOnly={previewStepIndex === 7}
+          />
         )}
         {currentStep.key === 'review' && (
-          <ReviewStep formData={formData} updateField={updateField} product={product} required={required} />
+          <ReviewStep
+            formData={formData}
+            updateField={previewStepIndex === 8 ? undefined : updateField}
+            product={product}
+            required={required}
+            readOnly={previewStepIndex === 8}
+          />
+        )}
+
+        {/* Preview mode indicator */}
+        {previewStepIndex !== null && (
+          <div className="p-4 rounded-lg border border-teal-200 bg-teal-50 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Eye className="h-5 w-5 text-teal-600" />
+              <span className="font-medium text-teal-800">
+                Preview Mode — {STEPS[previewStepIndex].label} (Read-Only)
+              </span>
+            </div>
+            <button
+              onClick={() => setPreviewStepIndex(null)}
+              className="btn ghost text-sm"
+            >
+              Exit Preview
+            </button>
+          </div>
         )}
       </div>
 
@@ -182,8 +404,11 @@ export function ApplyPage({ onBack }) {
           </button>
         ) : null}
 
-        <div className="text-xs text-muted-foreground font-mono whitespace-nowrap">
-          Step {stepIndex + 1} of {STEPS.length}
+        <div className="text-xs text-muted-foreground font-mono whitespace-nowrap text-center">
+          <div>Step {stepIndex + 1} of {STEPS.length}</div>
+          <div className="mt-0.5 text-[10px] text-muted-foreground/80" aria-live="polite">
+            {savedAt ? `Saved ${savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : 'Autosave on'}
+          </div>
         </div>
 
         {isLastStep ? (
@@ -198,7 +423,7 @@ export function ApplyPage({ onBack }) {
             )}
           </button>
         ) : (
-          <button onClick={nextStep} disabled={submitting || stepErrors.length > 0} className="btn">
+          <button onClick={nextStep} disabled={submitting} className="btn">
             Next <ChevronRight className="h-4 w-4 ml-2" />
           </button>
         )}

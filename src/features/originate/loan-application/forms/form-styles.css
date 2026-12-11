@@ -1,0 +1,951 @@
+/* ==========================================================================
+   LOMS Loan Application Forms — PDF-faithful design system
+   --------------------------------------------------------------------------
+   The source documents (Loan Application 2023, Home Loan, WEZESHA) share a
+   navy letterhead, a blue title band, blue section headings and underlined
+   fields on a light paper background. These tokens reproduce that language
+   with ordinary HTML controls so the forms stay accessible and responsive.
+   ========================================================================== */
+
+:root {
+  --pdf-navy: #16357c;
+  --pdf-navy-dark: #0d2259;
+  --pdf-blue: #1d4ed8;
+  --pdf-blue-soft: #e8eefb;
+  --pdf-ink: #111827;
+  --pdf-muted: #5b6577;
+  --pdf-line: #94a3b8;
+  --pdf-paper: #ffffff;
+  --pdf-page: #eef2f7;
+  --pdf-danger: #b42318;
+  --pdf-success: #067647;
+  --pdf-radius: 3px;
+  --pdf-font: Arial, Helvetica, "Segoe UI", sans-serif;
+  --pdf-mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+
+/* Tailwind preflight sets inputs to inherit; make the form explicit. */
+.loan-form,
+.loan-form *,
+.loan-form *::before,
+.loan-form *::after {
+  box-sizing: border-box;
+}
+
+.loan-form {
+  font-family: var(--pdf-font);
+  color: var(--pdf-ink);
+  font-size: 13px;
+  line-height: 1.45;
+  max-width: 940px;
+  margin: 0 auto;
+  background: var(--pdf-page);
+  padding: 18px;
+  border: 1px solid #d7dee9;
+  border-radius: 6px;
+}
+
+.pdf-form__paper {
+  background: var(--pdf-paper);
+  border: 1px solid #d7dee9;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.06);
+  padding: 26px 30px 20px;
+  position: relative;
+}
+
+/* --------------------------------------------------------------------------
+   Letterhead
+   -------------------------------------------------------------------------- */
+
+.pdf-letterhead {
+  border-bottom: 1px solid #cbd5e1;
+  padding-bottom: 10px;
+}
+
+.pdf-letterhead__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.pdf-letterhead__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pdf-letterhead__logo {
+  width: 66px;
+  height: 66px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.pdf-letterhead__org {
+  margin: 0;
+  color: #0f172a;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.pdf-letterhead__tagline {
+  margin: 2px 0 0;
+  color: #475569;
+  font-size: 11px;
+  font-style: italic;
+}
+
+.pdf-letterhead__ref {
+  border: 1px solid var(--pdf-navy);
+  color: var(--pdf-navy);
+  border-radius: var(--pdf-radius);
+  padding: 8px 12px;
+  font-family: var(--pdf-mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: #f8fafc;
+}
+
+.pdf-letterhead__contact {
+  margin: 10px 0 0;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 6px;
+  color: #475569;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+/* --------------------------------------------------------------------------
+   Title band
+   -------------------------------------------------------------------------- */
+
+.pdf-form-banner {
+  margin: 14px 0 20px;
+  padding: 11px 16px;
+  color: #ffffff;
+  background: linear-gradient(90deg, var(--pdf-navy-dark) 0%, var(--pdf-navy) 55%, #2350a8 100%);
+  border-radius: var(--pdf-radius);
+}
+
+.pdf-form-banner__title {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.pdf-form-banner__subtitle {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: #dbeafe;
+}
+
+/* --------------------------------------------------------------------------
+   Sections
+   -------------------------------------------------------------------------- */
+
+.loan-form__body {
+  display: flex;
+  flex-direction: column;
+}
+
+.loan-form__section {
+  margin: 0 0 18px;
+  padding: 0;
+  border: 0;
+}
+
+.loan-form__section-legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0 0 5px;
+  border-bottom: 2px solid var(--pdf-navy);
+}
+
+.loan-form__section-legend-icon {
+  width: 17px;
+  height: 17px;
+  color: var(--pdf-navy);
+  flex-shrink: 0;
+}
+
+.loan-form__section-legend-label {
+  margin: 0;
+  color: var(--pdf-navy);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.045em;
+  text-transform: uppercase;
+}
+
+.loan-form__section-legend-required {
+  color: var(--pdf-danger);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.loan-form__section-body {
+  display: grid;
+  gap: 12px 18px;
+}
+
+.loan-form__grid {
+  display: grid;
+  gap: 12px 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.loan-form__grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.loan-form__grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.loan-form__grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* --------------------------------------------------------------------------
+   Fields
+   -------------------------------------------------------------------------- */
+
+.loan-form__field {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.loan-form__field--full {
+  grid-column: 1 / -1;
+}
+
+.loan-form__label {
+  display: block;
+  margin: 0 0 3px;
+  padding: 0;
+  color: var(--pdf-navy);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.loan-form__label-required > span[aria-hidden="true"] {
+  color: var(--pdf-danger);
+}
+
+.loan-form__input-wrapper,
+.loan-form__select-wrapper,
+.loan-form__currency-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.loan-form__input,
+.loan-form__select,
+.loan-form__textarea,
+.loan-form__currency-input {
+  width: 100%;
+  min-height: 32px;
+  padding: 6px 2px;
+  color: var(--pdf-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--pdf-line);
+  border-radius: 0;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
+  appearance: none;
+}
+
+.loan-form__textarea {
+  min-height: 62px;
+  padding: 7px 8px;
+  border: 1px solid var(--pdf-line);
+  background: #fcfdff;
+  resize: vertical;
+}
+
+.loan-form__select {
+  padding-right: 26px;
+  cursor: pointer;
+}
+
+.loan-form__select-icon {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  width: 15px;
+  height: 15px;
+  transform: translateY(-50%);
+  color: var(--pdf-muted);
+  pointer-events: none;
+}
+
+.loan-form__input:hover,
+.loan-form__select:hover,
+.loan-form__textarea:hover {
+  border-color: #64748b;
+}
+
+.loan-form__input:focus,
+.loan-form__select:focus,
+.loan-form__textarea:focus,
+.loan-form__currency-input:focus {
+  outline: none;
+  border-color: var(--pdf-navy);
+  box-shadow: 0 2px 0 0 var(--pdf-navy);
+  background: #f8fafc;
+}
+
+.loan-form__textarea:focus {
+  box-shadow: 0 0 0 2px rgba(22, 53, 124, 0.15);
+}
+
+.loan-form__input::placeholder,
+.loan-form__textarea::placeholder,
+.loan-form__currency-input::placeholder {
+  color: #9aa5b5;
+}
+
+.loan-form__input:disabled,
+.loan-form__select:disabled,
+.loan-form__textarea:disabled,
+.loan-form__currency-input:disabled {
+  color: #475569;
+  background: #f1f5f9;
+  cursor: not-allowed;
+  opacity: 1;
+  border-bottom-style: dashed;
+}
+
+.loan-form__input--error,
+.loan-form__select--error,
+.loan-form__textarea--error {
+  border-color: var(--pdf-danger);
+  box-shadow: 0 1px 0 0 var(--pdf-danger);
+}
+
+.loan-form__input--prefix {
+  padding-left: 30px;
+}
+
+.loan-form__input-prefix {
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pdf-muted);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.loan-form__currency-symbol {
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pdf-muted);
+  font-size: 11px;
+  font-weight: 700;
+  z-index: 1;
+}
+
+.loan-form__currency-input {
+  padding-left: 32px;
+}
+
+.loan-form__hint {
+  margin: 3px 0 0;
+  color: var(--pdf-muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.loan-form__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 3px 0 0;
+  color: var(--pdf-danger);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.loan-form__error-icon {
+  width: 12px;
+  height: 12px;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   Checkbox & radio groups
+   -------------------------------------------------------------------------- */
+
+.loan-form__checkbox-set,
+.loan-form__radio-set {
+  display: block;
+  margin: 0;
+}
+
+.loan-form__checkbox-group,
+.loan-form__radio-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  padding-top: 2px;
+}
+
+.loan-form__radio-group--vertical {
+  flex-direction: column;
+  gap: 6px;
+}
+
+.loan-form__checkbox-item,
+.loan-form__radio-item {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--pdf-ink);
+  font-size: 12px;
+  cursor: pointer;
+  line-height: 1.35;
+}
+
+.loan-form__checkbox-item.is-disabled,
+.loan-form__radio-item.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.loan-form__checkbox-input,
+.loan-form__radio-input {
+  width: 14px;
+  height: 14px;
+  margin: 1px 0 0;
+  accent-color: var(--pdf-navy);
+  flex-shrink: 0;
+}
+
+.loan-form__checkbox-input:focus-visible,
+.loan-form__radio-input:focus-visible {
+  outline: 2px solid var(--pdf-blue);
+  outline-offset: 2px;
+}
+
+/* --------------------------------------------------------------------------
+   Signature
+   -------------------------------------------------------------------------- */
+
+.pdf-signature {
+  position: relative;
+}
+
+.pdf-signature__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 4px;
+}
+
+.pdf-signature__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pdf-navy);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.pdf-signature__clear {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  color: var(--pdf-muted);
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--pdf-radius);
+  font-size: 10.5px;
+  cursor: pointer;
+}
+
+.pdf-signature__clear:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pdf-signature__canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 640 / 180;
+  background:
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(148, 163, 184, 0.16) 34px 35px),
+    #fcfdff;
+  border: 1px dashed #94a3b8;
+  border-radius: var(--pdf-radius);
+  cursor: crosshair;
+}
+
+.pdf-signature__canvas[aria-disabled="true"] {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.pdf-signature__placeholder {
+  position: absolute;
+  left: 14px;
+  bottom: 30px;
+  color: #94a3b8;
+  font-size: 15px;
+  font-style: italic;
+  pointer-events: none;
+}
+
+.pdf-signature__hint {
+  margin: 3px 0 0;
+  color: var(--pdf-muted);
+  font-size: 10.5px;
+}
+
+/* --------------------------------------------------------------------------
+   Dynamic rows
+   -------------------------------------------------------------------------- */
+
+.loan-form__dynamic-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.loan-form__dynamic-row {
+  border: 1px solid #d7dee9;
+  border-radius: var(--pdf-radius);
+  padding: 10px;
+  background: #fbfcfe;
+}
+
+.loan-form__dynamic-row-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.loan-form__dynamic-row-title {
+  color: var(--pdf-navy);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.loan-form__dynamic-row-remove {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--pdf-danger);
+  background: transparent;
+  border: 0;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.loan-form__dynamic-row-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.loan-form__dynamic-row-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.loan-form__add-row-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  color: var(--pdf-navy);
+  background: var(--pdf-blue-soft);
+  border: 1px solid #bfdbfe;
+  border-radius: var(--pdf-radius);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.loan-form__add-row-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* --------------------------------------------------------------------------
+   Toolbar
+   -------------------------------------------------------------------------- */
+
+.pdf-form__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #d7dee9;
+  border-radius: var(--pdf-radius);
+}
+
+.pdf-form__toolbar-note {
+  margin: 0;
+  color: var(--pdf-muted);
+  font-size: 10.5px;
+  max-width: 52ch;
+}
+
+.pdf-form__toolbar-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.pdf-form__toolbar-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--pdf-danger);
+  font-size: 11px;
+}
+
+/* --------------------------------------------------------------------------
+   Buttons, progress, badges, alerts, toast
+   -------------------------------------------------------------------------- */
+
+.loan-form__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--pdf-radius);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.loan-form__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.loan-form__btn--primary {
+  color: #ffffff;
+  background: var(--pdf-navy);
+  border-color: var(--pdf-navy);
+}
+
+.loan-form__btn--primary:hover:not(:disabled) {
+  background: var(--pdf-navy-dark);
+}
+
+.loan-form__btn--secondary {
+  color: var(--pdf-navy);
+  background: #ffffff;
+  border-color: #bfdbfe;
+}
+
+.loan-form__btn--secondary:hover:not(:disabled) {
+  background: var(--pdf-blue-soft);
+}
+
+.loan-form__btn--ghost {
+  color: var(--pdf-navy);
+  background: transparent;
+  border-color: transparent;
+}
+
+.loan-form__btn-icon {
+  width: 14px;
+  height: 14px;
+}
+
+.loan-form__progress {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.loan-form__progress-bar {
+  height: 6px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.loan-form__progress-fill {
+  height: 100%;
+  background: var(--pdf-navy);
+}
+
+.loan-form__progress-text {
+  display: flex;
+  justify-content: space-between;
+  color: var(--pdf-muted);
+  font-size: 10.5px;
+}
+
+.loan-form__status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.loan-form__status-badge--success { color: var(--pdf-success); background: #dcfae6; }
+.loan-form__status-badge--warning { color: #93370d; background: #fef0c7; }
+.loan-form__status-badge--danger { color: var(--pdf-danger); background: #fee4e2; }
+.loan-form__status-badge--info { color: var(--pdf-navy); background: var(--pdf-blue-soft); }
+
+.loan-form__alert {
+  display: flex;
+  gap: 8px;
+  padding: 9px 11px;
+  border: 1px solid #d7dee9;
+  border-radius: var(--pdf-radius);
+  background: #f8fafc;
+}
+
+.loan-form__alert--warning { border-color: #f7d394; background: #fffaeb; }
+.loan-form__alert--danger { border-color: #f5b5b0; background: #fef3f2; }
+.loan-form__alert--success { border-color: #a9e5c0; background: #ecfdf3; }
+
+.loan-form__alert-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.loan-form__alert-title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.loan-form__alert-text {
+  font-size: 11px;
+}
+
+.loan-form__toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--pdf-radius);
+  background: #ffffff;
+  border: 1px solid #d7dee9;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.12);
+  font-size: 12px;
+}
+
+.loan-form__toast-close {
+  display: inline-flex;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.loan-form__signatures {
+  display: grid;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.loan-form__signatures--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.loan-form__signatures--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.loan-form__signature-block {
+  border-top: 1px solid var(--pdf-line);
+  padding-top: 6px;
+}
+
+.loan-form__signature-title {
+  color: var(--pdf-navy);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pdf-form-footer {
+  margin-top: 18px;
+  padding-top: 8px;
+  border-top: 1px solid #cbd5e1;
+  color: #64748b;
+  font-size: 9px;
+  letter-spacing: 0.09em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.loan-form__page {
+  display: contents;
+}
+
+.loan-form__header {
+  display: none;
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .loan-form {
+    padding: 8px;
+    border-radius: 0;
+  }
+
+  .pdf-form__paper {
+    padding: 16px 14px 14px;
+  }
+
+  .pdf-letterhead__logo {
+    width: 50px;
+    height: 50px;
+  }
+
+  .pdf-letterhead__org {
+    font-size: 14px;
+  }
+
+  .pdf-letterhead__ref {
+    padding: 5px 7px;
+    font-size: 9px;
+  }
+
+  .pdf-form-banner__title {
+    font-size: 15px;
+  }
+
+  .loan-form__grid--2,
+  .loan-form__grid--3,
+  .loan-form__grid--4,
+  .loan-form__dynamic-row-grid--3,
+  .loan-form__signatures--2,
+  .loan-form__signatures--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pdf-form__toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .pdf-form__toolbar-actions {
+    margin-left: 0;
+  }
+
+  .pdf-form__toolbar-actions .loan-form__btn {
+    flex: 1;
+  }
+}
+
+@media (max-width: 420px) {
+  .pdf-letterhead__top {
+    align-items: flex-start;
+  }
+
+  .pdf-letterhead__ref {
+    align-self: flex-start;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Print / Save as PDF
+   -------------------------------------------------------------------------- */
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  body * {
+    visibility: hidden;
+  }
+
+  .pdf-form,
+  .pdf-form * {
+    visibility: visible;
+  }
+
+  .pdf-form {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    background: #ffffff;
+    border: 0;
+    font-size: 10.5pt;
+  }
+
+  .pdf-form__paper {
+    border: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+
+  .no-print,
+  .pdf-form__toolbar {
+    display: none !important;
+  }
+
+  .loan-form__section {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .loan-form__input,
+  .loan-form__select,
+  .loan-form__textarea,
+  .loan-form__currency-input {
+    background: #ffffff !important;
+    print-color-adjust: exact;
+  }
+
+  .pdf-form-banner {
+    background: var(--pdf-navy) !important;
+    print-color-adjust: exact;
+  }
+}

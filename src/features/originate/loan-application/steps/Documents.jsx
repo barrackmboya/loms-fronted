@@ -61,7 +61,7 @@ function SelectedFilePreview({ file }) {
   )
 }
 
-function Slot({ slot, formData, required, error, onChange }) {
+function Slot({ slot, formData, required, error, onChange, readOnly = false }) {
   const file = formData[slot.key]
   const hasFile = isRealFile(file)
   const docType = SLOT_TO_DOC_TYPE[slot.key]
@@ -90,26 +90,29 @@ function Slot({ slot, formData, required, error, onChange }) {
           accept={slot.accept}
           onChange={onChange}
           className="sr-only"
+          disabled={readOnly}
         />
       </label>
       {hasFile && (
         <div className="flex items-center gap-2 min-w-0">
           <SelectedFilePreview file={file} />
           <span className="text-xs text-teal-700 truncate max-w-[12rem]">{file.name}</span>
-          <button
-            type="button"
-            onClick={() => onChange({ target: { files: [] } })}
-            className="text-xs text-destructive hover:text-destructive/80"
-          >
-            Remove
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              onClick={() => onChange({ target: { files: [] } })}
+              className="text-xs text-destructive hover:text-destructive/80"
+            >
+              Remove
+            </button>
+          )}
         </div>
       )}
     </div>
   )
 }
 
-export function DocumentsStep({ formData, updateField, product, required: requiredOverride }) {
+export function DocumentsStep({ formData, updateField, product, required: requiredOverride, readOnly = false, triggerExtraction, applicationId }) {
   const [errors, setErrors] = useState({})
 
   const required = useMemo(() => {
@@ -145,6 +148,13 @@ export function DocumentsStep({ formData, updateField, product, required: requir
       updateField('id_photo_combined', null)
     }
     updateField(key, file)
+
+    // Trigger backend extraction for ID documents so Personal Info can be pre-filled
+    if (!readOnly && applicationId && triggerExtraction) {
+      if (key === 'id_photo_combined' || key === 'id_photo_front' || key === 'id_photo_back') {
+        triggerExtraction('identity', file, applicationId)
+      }
+    }
   }
 
   return (
@@ -197,6 +207,7 @@ export function DocumentsStep({ formData, updateField, product, required: requir
             required={idRequired}
             error={errors.id_photo_combined}
             onChange={handleFileChange('id_photo_combined')}
+            readOnly={readOnly}
           />
           <Slot
             slot={{ key: 'id_photo_front', label: 'National ID — front', accept: '.jpg,.jpeg,.png,.pdf' }}
@@ -204,6 +215,7 @@ export function DocumentsStep({ formData, updateField, product, required: requir
             required={idRequired}
             error={errors.id_photo_front}
             onChange={handleFileChange('id_photo_front')}
+            readOnly={readOnly}
           />
           <Slot
             slot={{ key: 'id_photo_back', label: 'National ID — back', accept: '.jpg,.jpeg,.png,.pdf' }}
@@ -211,6 +223,7 @@ export function DocumentsStep({ formData, updateField, product, required: requir
             required={idRequired}
             error={errors.id_photo_back}
             onChange={handleFileChange('id_photo_back')}
+            readOnly={readOnly}
           />
         </div>
         <p className="mt-1 text-[11px] text-muted-foreground">
@@ -229,6 +242,7 @@ export function DocumentsStep({ formData, updateField, product, required: requir
               required={required.includes(slot.docType)}
               error={errors[slot.key]}
               onChange={handleFileChange(slot.key)}
+              readOnly={readOnly}
             />
           ))}
         </div>
