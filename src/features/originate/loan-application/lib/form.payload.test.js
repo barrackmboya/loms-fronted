@@ -43,6 +43,10 @@ describe('buildApplicationPayload', () => {
       group_name: 'Umoja Women Group',
       group_members: [{ id: 'm1', full_name: 'Jane Doe' }],
       membership_number: 'KPS-00123',
+      bank_name: 'KCB',
+      insurance_company: 'Jubilee',
+      kin_name: 'John Doe',
+      payslip_password: 'secret',
       signature: 'Amina Otieno',
       signature_date: '2026-12-12',
       signature_image: 'data:image/png;base64,AAA',
@@ -57,6 +61,10 @@ describe('buildApplicationPayload', () => {
     expect(payload.group_name).toBe('Umoja Women Group')
     expect(payload.group_members).toEqual([{ id: 'm1', full_name: 'Jane Doe' }])
     expect(payload.membership_number).toBe('KPS-00123')
+    expect(payload.bank_name).toBe('KCB')
+    expect(payload.insurance_company).toBe('Jubilee')
+    expect(payload.kin_name).toBe('John Doe')
+    expect(payload).not.toHaveProperty('payslip_password')
     expect(payload.signature).toBe('Amina Otieno')
     expect(payload.signature_date).toBe('2026-12-12')
     expect(payload.signature_image).toBe('data:image/png;base64,AAA')

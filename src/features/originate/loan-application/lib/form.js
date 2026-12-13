@@ -991,6 +991,12 @@ export function buildApplicationPayload(form, { channel = 'APP' } = {}) {
     'vehicle_make', 'vehicle_model', 'vehicle_year', 'vehicle_color',
     'vehicle_reg_no', 'chassis_no', 'engine_no', 'logbook_no', 'vehicle_value',
     'mileage', 'transmission', 'fuel_type', 'vehicle_condition',
+    'insurance_company', 'insurance_policy_no', 'sum_insured',
+    // Shared product-form blocks (bank, employer, next of kin)
+    'bank_name', 'bank_account_name', 'bank_account', 'bank_branch',
+    'employer_address', 'employer_phone', 'job_title', 'years_employed',
+    'net_monthly_income', 'kin_name', 'kin_id_no', 'kin_phone',
+    'kin_relationship', 'kin_address',
     // WEZESHA Groups
     'group_name', 'group_reg_no', 'group_reg_date', 'group_type',
     'meeting_frequency', 'meeting_day', 'meeting_venue', 'group_address',
@@ -998,6 +1004,9 @@ export function buildApplicationPayload(form, { channel = 'APP' } = {}) {
     'group_members', 'total_savings', 'total_shares_value', 'outstanding_loans',
     'monthly_group_income', 'monthly_group_expenses', 'group_bank_balance',
     'collateral_description', 'purpose_details', 'group_declarations',
+    'shares_held', 'years_in_group', 'role',
+    'chairperson_name', 'chairperson_id', 'secretary_name', 'secretary_id',
+    'treasurer_name', 'treasurer_id',
     // WEZESHA individual
     'full_name', 'kra_pin', 'gender', 'marital_status', 'physical_address',
     'postal_address', 'membership_number', 'date_joined', 'member_status',
@@ -1005,6 +1014,9 @@ export function buildApplicationPayload(form, { channel = 'APP' } = {}) {
     'business_type', 'business_location', 'years_in_business', 'farm_location',
     'farm_size', 'main_crop', 'years_farming', 'spouse_income',
     'purpose_description', 'guarantor_details',
+    'additional_collateral', 'business_phone', 'business_reg_no',
+    // Public-sector / generic form (never the payslip password)
+    'county_formation', 'station', 'payroll_number', 'repayment_mode',
   ]
   for (const key of productFields) {
     const value = form[key]

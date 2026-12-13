@@ -3,9 +3,10 @@
 // exactly the same payload.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, AlertCircle, Clock, Eye, Lock, RotateCcw, Save } from 'lucide-react'
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, AlertCircle, Clock, RotateCcw, Save } from 'lucide-react'
 import { useLoanApplication } from './hooks/useLoanApplication'
 import { useFormDraft } from './hooks/useFormDraft'
+import { StepMenu } from './components/StepMenu'
 import { useLoanProducts } from './hooks/useLoanProducts'
 import { PersonalInfoStep } from './steps/PersonalInfo'
 import { ProductSelectionStep } from './steps/ProductSelection'
@@ -52,7 +53,6 @@ export function ApplyPage({ onBack }) {
   })
   const [submitError, setSubmitError] = useState(null)
   const [showGuarantorBanner, setShowGuarantorBanner] = useState(false)
-  const [previewStepIndex, setPreviewStepIndex] = useState(null)
   const idempotencyKeyRef = useRef(newIdempotencyKey())
 
   const { submitApplicationMultipart, submitting, error: hookError, applicationId, extractedData, triggerExtraction, applyPrefill } = useLoanApplication()
@@ -60,18 +60,6 @@ export function ApplyPage({ onBack }) {
 
   const product = useMemo(() => selectedProduct(products, formData), [products, formData])
   const required = useMemo(() => requiredDocumentsFor(product), [product])
-
-  // Check if a step can be previewed (previous steps have errors)
-  const canPreviewStep = useCallback((targetIndex) => {
-    if (targetIndex <= stepIndex) return false // Current or past steps don't need preview
-    // Check if all previous steps up to targetIndex-1 have errors
-    for (let i = 0; i < targetIndex; i++) {
-      const step = STEPS[i]
-      const errors = validateStep(step.key, formData, { product })
-      if (errors.length > 0) return true // Can preview if any previous step has errors
-    }
-    return false
-  }, [stepIndex, formData, product])
 
   const currentStep = STEPS[stepIndex]
   const isLastStep = stepIndex === STEPS.length - 1
@@ -120,14 +108,27 @@ export function ApplyPage({ onBack }) {
     })
   }, [currentStep.key, applyPrefill])
 
+  const scrollToTop = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
+
+  const goToStep = useCallback((idx) => {
+    setStepIndex(idx)
+    scrollToTop()
+  }, [setStepIndex, scrollToTop])
+
   const nextStep = useCallback(() => {
     if (stepIndex >= STEPS.length - 1) return
     setStepIndex((i) => i + 1)
-  }, [stepIndex])
+    scrollToTop()
+  }, [stepIndex, scrollToTop])
 
   const prevStep = useCallback(() => {
-    if (stepIndex > 0) setStepIndex((i) => i - 1)
-  }, [stepIndex])
+    if (stepIndex > 0) {
+      setStepIndex((i) => i - 1)
+      scrollToTop()
+    }
+  }, [stepIndex, scrollToTop])
 
   const updateField = useCallback((key, value) => {
     setFormData((prev) => {
@@ -195,7 +196,6 @@ export function ApplyPage({ onBack }) {
             onClick={() => {
               if (window.confirm('Start a new application? Your saved draft will be discarded.')) {
                 resetDraft()
-                setPreviewStepIndex(null)
               }
             }}
             className="btn ghost text-xs inline-flex items-center gap-1"
@@ -205,61 +205,7 @@ export function ApplyPage({ onBack }) {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-1 mb-6">
-        {STEPS.map((step, idx) => {
-          const isCurrent = idx === stepIndex
-          const isPast = idx < stepIndex
-          const isFuture = idx > stepIndex
-          const isPreview = previewStepIndex === idx
-          const canPreview = isFuture && canPreviewStep(idx)
-
-          return (
-            <div
-              key={step.key}
-              className="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-colors border cursor-pointer relative"
-              style={{
-                backgroundColor:
-                  isCurrent
-                    ? 'var(--teal)'
-                    : isPast
-                    ? 'rgba(23, 107, 99, 0.1)'
-                    : isPreview
-                    ? 'rgba(235, 245, 244, 0.3)'
-                    : 'rgba(235, 245, 244, 0.6)',
-                color: isCurrent ? '#ffffff' : isPast ? '#0f766e' : '#6b7280',
-                borderColor:
-                  isCurrent
-                    ? 'var(--teal)'
-                    : isPast
-                    ? 'rgba(23, 107, 99, 0.2)'
-                    : isPreview
-                    ? 'var(--teal)'
-                    : 'transparent',
-                opacity: canPreview ? 1 : isFuture ? 0.6 : 1,
-              }}
-              onClick={() => {
-                if (canPreview) {
-                  setPreviewStepIndex(isPreview ? null : idx)
-                }
-              }}
-              onKeyDown={(e) => {
-                if (canPreview && (e.key === 'Enter' || e.key === ' ')) {
-                  e.preventDefault()
-                  setPreviewStepIndex(isPreview ? null : idx)
-                }
-              }}
-              tabIndex={canPreview ? 0 : -1}
-              title={canPreview ? 'Click to preview (read-only)' : isFuture ? 'Complete previous steps to access' : ''}
-            >
-              <span className="font-mono">{idx + 1}</span>
-              <span className="flex-1 truncate">{step.label}</span>
-              {isPreview && <Eye className="h-4 w-4 text-teal-600" />}
-              {canPreview && !isPreview && <Eye className="h-4 w-4 text-muted-foreground opacity-50" />}
-              {isFuture && !canPreview && <Lock className="h-4 w-4 text-muted-foreground opacity-50" />}
-            </div>
-          )
-        })}
-      </div>
+      <StepMenu steps={STEPS} activeIndex={stepIndex} onStepClick={goToStep} />
 
       {/* Guarantor pending notification banner */}
       {showGuarantorBanner && (
@@ -284,49 +230,49 @@ export function ApplyPage({ onBack }) {
         {currentStep.key === 'personal' && (
           <PersonalInfoStep
             formData={formData}
-            updateField={previewStepIndex === 3 ? undefined : updateField}
-            readOnly={previewStepIndex === 3}
+            updateField={updateField}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'product-selection' && (
           <ProductSelectionStep
             formData={formData}
-            updateField={previewStepIndex === 0 ? undefined : updateField}
+            updateField={updateField}
             products={products}
-            readOnly={previewStepIndex === 0}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'terms-conditions' && (
           <TermsConditionsStep
             formData={formData}
-            updateField={previewStepIndex === 1 ? undefined : updateField}
+            updateField={updateField}
             product={product}
-            readOnly={previewStepIndex === 1}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'product-form' && (
           <ProductFormStep
             formData={formData}
-            updateField={previewStepIndex === 2 ? undefined : updateField}
+            updateField={updateField}
             product={product}
-            readOnly={previewStepIndex === 2}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'guarantors' && (
           <GuarantorsStep
             formData={formData}
-            updateField={previewStepIndex === 5 ? undefined : updateField}
+            updateField={updateField}
             product={product}
-            readOnly={previewStepIndex === 5}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'documents' && (
           <DocumentsStep
             formData={formData}
-            updateField={previewStepIndex === 6 ? undefined : updateField}
+            updateField={updateField}
             product={product}
             required={required}
-            readOnly={previewStepIndex === 6}
+            readOnly={false}
             triggerExtraction={triggerExtraction}
             applicationId={applicationId}
           />
@@ -334,45 +280,28 @@ export function ApplyPage({ onBack }) {
         {currentStep.key === 'income' && (
           <IncomeStep
             formData={formData}
-            updateField={previewStepIndex === 4 ? undefined : updateField}
+            updateField={updateField}
             product={product}
-            readOnly={previewStepIndex === 4}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'address' && (
           <AddressStep
             formData={formData}
-            updateField={previewStepIndex === 7 ? undefined : updateField}
-            readOnly={previewStepIndex === 7}
+            updateField={updateField}
+            readOnly={false}
           />
         )}
         {currentStep.key === 'review' && (
           <ReviewStep
             formData={formData}
-            updateField={previewStepIndex === 8 ? undefined : updateField}
+            updateField={updateField}
             product={product}
             required={required}
-            readOnly={previewStepIndex === 8}
+            readOnly={false}
           />
         )}
 
-        {/* Preview mode indicator */}
-        {previewStepIndex !== null && (
-          <div className="p-4 rounded-lg border border-teal-200 bg-teal-50 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Eye className="h-5 w-5 text-teal-600" />
-              <span className="font-medium text-teal-800">
-                Preview Mode — {STEPS[previewStepIndex].label} (Read-Only)
-              </span>
-            </div>
-            <button
-              onClick={() => setPreviewStepIndex(null)}
-              className="btn ghost text-sm"
-            >
-              Exit Preview
-            </button>
-          </div>
-        )}
       </div>
 
       {productsError && (
